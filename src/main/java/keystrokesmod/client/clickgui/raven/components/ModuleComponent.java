@@ -115,7 +115,8 @@ public class ModuleComponent extends Component {
 
         //settings
         if(category.getOpenModule() == this) {
-            // Apply scissor test to clip settings to the module area
+            // Preserve the category clip when applying the nested settings clip.
+            GL11.glPushAttrib(GL11.GL_SCISSOR_BIT);
             GL11.glEnable(GL11.GL_SCISSOR_TEST);
             int scaleFactor = new ScaledResolution(Raven.mc).getScaleFactor();
             GL11.glScissor(
@@ -142,7 +143,7 @@ public class ModuleComponent extends Component {
                 contentHeight += bind.getHeight();
             }
             
-            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            GL11.glPopAttrib();
             // Keep the expanded panel height independent from its scroll position.
             setDimensions(width, aHeight + Math.min(contentHeight + 3, 300 + 3));
         }
