@@ -120,6 +120,7 @@ public class CategoryComponent extends Component {
         }
 
         // background
+        GL11.glPushAttrib(GL11.GL_SCISSOR_BIT);
         GL11.glEnable(GL11.GL_SCISSOR_TEST);
         RenderUtils.glScissor(x - 1, y, x2 + 1, y2 + 1);
         int bgColor = openComponent != null ? GuiModule.getCategoryBackgroundRGB() : GuiModule.getSettingBackgroundRGB();
@@ -161,7 +162,7 @@ public class CategoryComponent extends Component {
         final int colour = new Color(red, green, 0).getRGB();
         mc.fontRendererObj.drawString(categoryOpened ? "-" : "+", x + marginX, y + marginY, colour, false);
 
-        GL11.glDisable(GL11.GL_SCISSOR_TEST);
+        GL11.glPopAttrib();
         GL11.glPopMatrix();
     }
 
