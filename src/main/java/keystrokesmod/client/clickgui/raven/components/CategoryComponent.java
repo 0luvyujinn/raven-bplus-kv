@@ -59,9 +59,9 @@ public class CategoryComponent extends Component {
 
     @Override
     public void setCoords(int x, int y) {
+        // Position updates also happen during drag and GUI animations.
+        // Persist once when the interaction ends, not on every frame.
         super.setCoords(x, y);
-        if (Raven.clientConfig != null)
-            Raven.clientConfig.saveConfig();
     }
 
     public void setOpened(boolean on) {
