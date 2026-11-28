@@ -34,7 +34,7 @@ public class Update extends Command {
                 Terminal.print("Opened page successfully!");
             } catch (MalformedURLException e) {
                 e.printStackTrace();
-                Terminal.print("Failed to open page! Please report this issue in the YU+ community!");
+                Terminal.print("Failed to open page! Community: " + Raven.discord);
 
             }
         } else {
