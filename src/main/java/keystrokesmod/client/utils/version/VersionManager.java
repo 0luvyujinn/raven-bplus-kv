@@ -50,10 +50,13 @@ public class VersionManager {
             try (BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
                  Scanner scanner = new Scanner(bufferedReader)) {
                 if (scanner.hasNextLine()) {
-                    String[] line = scanner.nextLine().trim().split("-");
-                    branch = line[0];
-                    if (line.length > 1) {
-                        branchCommit = Integer.parseInt(line[1]);
+                    String branchValue = scanner.nextLine().trim();
+                    int separator = branchValue.lastIndexOf('-');
+                    if (separator >= 0) {
+                        branch = branchValue.substring(0, separator);
+                        branchCommit = Integer.parseInt(branchValue.substring(separator + 1));
+                    } else {
+                        branch = branchValue;
                     }
                 }
             }
