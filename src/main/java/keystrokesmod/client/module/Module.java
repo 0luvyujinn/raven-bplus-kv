@@ -169,11 +169,13 @@ public class Module {
         }
 
         enabled = true;
+        boolean registrationAttempted = false;
         try {
             onEnable();
 
             // Some modules intentionally disable themselves from onEnable().
             if (enabled && !registered) {
+                registrationAttempted = true;
                 Raven.eventBus.register(this);
                 registered = true;
             }
@@ -181,11 +183,13 @@ public class Module {
             enabled = false;
 
             // Unregister even when register() failed part-way through.
-            try {
-                Raven.eventBus.unregister(this);
+            if (registrationAttempted || registered) {
+                try {
+                    Raven.eventBus.unregister(this);
+                } catch (RuntimeException | Error cleanupException) {
+                    exception.addSuppressed(cleanupException);
+                }
                 registered = false;
-            } catch (RuntimeException | Error cleanupException) {
-                exception.addSuppressed(cleanupException);
             }
 
             try {
@@ -343,14 +347,7 @@ public class Module {
     }
 
     public void unRegister() {
-        if (registered || enabled) {
-            this.enabled = false;
-            if (registered) {
-                registered = false;
-                Raven.eventBus.unregister(this);
-            }
-            onDisable();
-        }
+        disable();
     }
 
     public enum ModuleCategory {
