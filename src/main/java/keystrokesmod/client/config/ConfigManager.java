@@ -126,12 +126,17 @@ public class ConfigManager {
             if (root == null || !root.has("modules")) {
                 return;
             }
-            JsonObject data = root.get("modules").getAsJsonObject();
+            if (!root.get("modules").isJsonObject()) {
+                return;
+            }
+
+            JsonObject data = root.getAsJsonObject("modules");
             List<Module> knownModules = new ArrayList<>(Raven.moduleManager.getConfigModules());
             for (Module module : knownModules) {
                 if (!module.isClientConfig()) {
-                    if (data.has(module.getName())) {
-                        module.applyConfigFromJson(data.get(module.getName()).getAsJsonObject());
+                    com.google.gson.JsonElement moduleData = data.get(module.getName());
+                    if (moduleData != null && moduleData.isJsonObject()) {
+                        module.applyConfigFromJson(moduleData.getAsJsonObject());
                     } else {
                         module.resetToDefaults();
                     }
