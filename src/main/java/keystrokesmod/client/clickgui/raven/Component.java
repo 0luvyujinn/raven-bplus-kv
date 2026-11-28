@@ -81,7 +81,7 @@ public abstract class Component {
 
     public void scroll(float i) {
         y += i;
-        y2 += y;
+        y2 += i;
     }
 
 }

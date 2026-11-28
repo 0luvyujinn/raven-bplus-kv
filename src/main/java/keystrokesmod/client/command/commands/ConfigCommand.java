@@ -49,9 +49,14 @@ public class ConfigCommand extends Command {
 
             } else if (args[0].equalsIgnoreCase("save")) {
                 Terminal.print("Saving...");
-                Raven.configManager.copyConfig(Raven.configManager.getConfig(), args[1] + ".bplus");
-                Terminal.print("Saved as \"" + args[1] + "\"! To load the config, run \"config load " + args[1] + "\"");
-                Raven.configManager.discoverConfigs();
+                boolean saved = Raven.configManager.copyConfig(
+                        Raven.configManager.getConfig(), args[1] + ".bplus");
+                if (saved) {
+                    Terminal.print("Saved as \"" + args[1] + "\"! To load the config, run \"config load " + args[1] + "\"");
+                    Raven.configManager.discoverConfigs();
+                } else {
+                    Terminal.print("Invalid config name or unable to save config. Use letters, numbers, spaces, dots, underscores, and hyphens.");
+                }
             } else if (args[0].equalsIgnoreCase("remove")) {
                 boolean found = false;
                 Terminal.print("Removing " + args[1] + "...");

@@ -6,7 +6,9 @@ import java.util.List;
 
 import org.lwjgl.input.Keyboard;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 
 import keystrokesmod.client.clickgui.raven.components.ModuleComponent;
 import keystrokesmod.client.main.Raven;
@@ -50,7 +52,6 @@ public class Module {
     }
 
     protected <E extends Module> E withEnabled(boolean i) {
-        this.enabled = i;
         this.defaultEnabled = i;
         try {
             setToggled(i);
@@ -84,19 +85,61 @@ public class Module {
     }
 
     public void applyConfigFromJson(JsonObject data) {
-        try {
-            if (hasBind)
-                this.keycode = data.get("keycode").getAsInt();
-            setToggled(data.get("enabled").getAsBoolean());
-            JsonObject settingsData = data.get("settings").getAsJsonObject();
-            for (Setting setting : getSettings())
-                if (settingsData.has(setting.getName()))
-                    setting.applyConfigFromJson(settingsData.get(setting.getName()).getAsJsonObject());
-            this.showInHud = data.get("showInHud").getAsBoolean();
-        } catch (NullPointerException ignored) {
-
+        if (data == null) {
+            return;
         }
+
+        JsonElement keycodeData = data.get("keycode");
+        if (hasBind && isNumber(keycodeData)) {
+            this.keycode = keycodeData.getAsInt();
+        }
+
+        JsonElement enabledData = data.get("enabled");
+        if (isBoolean(enabledData)) {
+            setToggled(enabledData.getAsBoolean());
+        }
+
+        JsonElement settingsElement = data.get("settings");
+        if (settingsElement != null && settingsElement.isJsonObject()) {
+            JsonObject settingsData = settingsElement.getAsJsonObject();
+            for (Setting setting : getSettings()) {
+                if (setting == null || !settingsData.has(setting.getName())) {
+                    continue;
+                }
+
+                JsonElement settingData = settingsData.get(setting.getName());
+                if (settingData != null && settingData.isJsonObject()) {
+                    try {
+                        setting.applyConfigFromJson(settingData.getAsJsonObject());
+                    } catch (RuntimeException ignored) {
+                        // Ignore one malformed setting without aborting the rest of the config.
+                    }
+                }
+            }
+        }
+
+        JsonElement showInHudData = data.get("showInHud");
+        if (isBoolean(showInHudData)) {
+            this.showInHud = showInHudData.getAsBoolean();
+        }
+
         postApplyConfig();
+    }
+
+    private static boolean isNumber(JsonElement element) {
+        if (element == null || !element.isJsonPrimitive()) {
+            return false;
+        }
+        JsonPrimitive primitive = element.getAsJsonPrimitive();
+        return primitive.isNumber();
+    }
+
+    private static boolean isBoolean(JsonElement element) {
+        if (element == null || !element.isJsonPrimitive()) {
+            return false;
+        }
+        JsonPrimitive primitive = element.getAsJsonPrimitive();
+        return primitive.isBoolean();
     }
 
     public void postApplyConfig() {
@@ -121,36 +164,72 @@ public class Module {
     }
 
     public void enable() {
-        if(!canBeEnabled())
+        if (!canBeEnabled() || enabled) {
             return;
-        this.enabled = true;
-        this.onEnable();
-        if (enabled && !registered) {
-            Raven.eventBus.register(this);
-            registered = true;
         }
+
+        enabled = true;
+        boolean registrationAttempted = false;
+        try {
+            onEnable();
+
+            // Some modules intentionally disable themselves from onEnable().
+            if (enabled && !registered) {
+                registrationAttempted = true;
+                Raven.eventBus.register(this);
+                registered = true;
+            }
+        } catch (RuntimeException | Error exception) {
+            enabled = false;
+
+            // Unregister even when register() failed part-way through.
+            if (registrationAttempted || registered) {
+                try {
+                    Raven.eventBus.unregister(this);
+                } catch (RuntimeException | Error cleanupException) {
+                    exception.addSuppressed(cleanupException);
+                }
+                registered = false;
+            }
+
+            try {
+                onDisable();
+            } catch (RuntimeException | Error cleanupException) {
+                exception.addSuppressed(cleanupException);
+            }
+            throw exception;
+        }
+
         NotificationRenderer.moduleStateChanged(this);
     }
 
     public void disable() {
-        if(!canBeEnabled())
+        if (!enabled && !registered) {
             return;
-        this.enabled = false;
-        if (registered) {
-            Raven.eventBus.unregister(this);
-            registered = false;
         }
-        this.onDisable();
-        NotificationRenderer.moduleStateChanged(this);
+
+        enabled = false;
+        try {
+            if (registered) {
+                // Clear our state before calling the bus so cleanup stays idempotent.
+                registered = false;
+                Raven.eventBus.unregister(this);
+            }
+        } finally {
+            try {
+                onDisable();
+            } finally {
+                NotificationRenderer.moduleStateChanged(this);
+            }
+        }
     }
 
     public void setToggled(boolean enabled) {
-        if(!canBeEnabled())
-            return;
-        if (enabled)
+        if (enabled) {
             enable();
-        else
+        } else {
             disable();
+        }
     }
 
     public boolean isBindable() {
@@ -166,18 +245,33 @@ public class Module {
     }
 
     public Setting getSettingByName(String name) {
-        for (Setting setting : this.settings)
-            if (setting.getName().equalsIgnoreCase(name))
+        if (name == null) {
+            return null;
+        }
+
+        for (Setting setting : this.settings) {
+            if (setting != null && setting.getName() != null
+                    && setting.getName().equalsIgnoreCase(name)) {
                 return setting;
+            }
+        }
         return null;
     }
 
-    public void registerSetting(Setting Setting) {
-        this.settings.add(Setting);
+    public void registerSetting(Setting setting) {
+        if (setting != null) {
+            this.settings.add(setting);
+        }
     }
 
     public void registerSettings(Setting... settings) {
-        Collections.addAll(this.settings, settings);
+        if (settings == null) {
+            return;
+        }
+
+        for (Setting setting : settings) {
+            registerSetting(setting);
+        }
     }
 
     public void setVisableInHud(boolean vis) {
@@ -221,8 +315,11 @@ public class Module {
         this.keycode = defualtKeyCode;
         this.setToggled(defaultEnabled);
 
-        for (Setting setting : this.settings)
-            setting.resetToDefaults();
+        for (Setting setting : this.settings) {
+            if (setting != null) {
+                setting.resetToDefaults();
+            }
+        }
     }
 
     public void setModuleComponent(ModuleComponent component) {
@@ -250,18 +347,11 @@ public class Module {
     }
 
     public void unRegister() {
-        if (registered || enabled) {
-            this.enabled = false;
-            if (registered) {
-                registered = false;
-                Raven.eventBus.unregister(this);
-            }
-            onDisable();
-        }
+        disable();
     }
 
     public enum ModuleCategory {
-        category(true, null, "Raven B++"),
+        category(true, null, "YU+"),
         combat(false, category, "Combat"),
         movement(false, category, "Movement"),
         player(false, category, "Player"),

@@ -16,6 +16,11 @@ public class Update extends Command {
 
     @Override
     public void onCall(String[] args) {
+        if (!Raven.versionManager.isRemoteCheckComplete()) {
+            Terminal.print("YU+ is still checking for updates. Please try again shortly.");
+            return;
+        }
+
         Version clientVersion = Raven.versionManager.getClientVersion();
         Version latestVersion = Raven.versionManager.getLatestVersion();
 
@@ -29,7 +34,7 @@ public class Update extends Command {
                 Terminal.print("Opened page successfully!");
             } catch (MalformedURLException e) {
                 e.printStackTrace();
-                Terminal.print("Failed to open page! Please report this bug in Raven B++'s discord!");
+                Terminal.print("Failed to open page! Community: " + Raven.discord);
 
             }
         } else {

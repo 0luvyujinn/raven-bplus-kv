@@ -4,26 +4,31 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.Scanner;
 
 public class VersionManager {
 	private final String versionFilePath = "/assets/keystrokesmod/version";
 	private final String branchFilePath = "/assets/keystrokesmod/branch";
-    private final String versionUrl = "https://raw.githubusercontent.com/K-ov/Raven-bPLUS/stable/src/main/resources/assets/keystrokesmod/version";
-    private final String branchUrl = "https://raw.githubusercontent.com/K-ov/Raven-bPLUS/stable/src/main/resources/assets/keystrokesmod/branch";
+    private final String versionUrl = "https://raw.githubusercontent.com/0luvyujinn/raven-bplus-kv/main/src/main/resources/assets/keystrokesmod/version";
+    private final String branchUrl = "https://raw.githubusercontent.com/0luvyujinn/raven-bplus-kv/main/src/main/resources/assets/keystrokesmod/branch";
 
-    private Version latestVersion;
+    private volatile Version latestVersion;
     private Version clientVersion;
+    private volatile boolean remoteCheckComplete;
 
     public VersionManager() {
         createClientVersion();
-        createLatestVersion();
+        latestVersion = new Version(clientVersion.getVersion(), clientVersion.getBranchName(),
+                clientVersion.getBranchCommit());
+
+        Thread versionCheck = new Thread(this::createLatestVersion, "YU+-version-check");
+        versionCheck.setDaemon(true);
+        versionCheck.start();
     }
 
     private void createLatestVersion() {
-        String version = "1.3.0";
+        String version = "2.0.0";
         String branch = "";
         int branchCommit = 0;
 
@@ -38,8 +43,8 @@ public class VersionManager {
                     version = scanner.nextLine().trim();
                 }
             }
-        } catch (IOException e) {
-            e.printStackTrace();
+        } catch (IOException ignored) {
+            // Keep the bundled version when the client is offline.
         }
 
         try {
@@ -50,22 +55,26 @@ public class VersionManager {
             try (BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
                  Scanner scanner = new Scanner(bufferedReader)) {
                 if (scanner.hasNextLine()) {
-                    String[] line = scanner.nextLine().trim().split("-");
-                    branch = line[0];
-                    if (line.length > 1) {
-                        branchCommit = Integer.parseInt(line[1]);
+                    String branchValue = scanner.nextLine().trim();
+                    int separator = branchValue.lastIndexOf('-');
+                    if (separator >= 0) {
+                        branch = branchValue.substring(0, separator);
+                        branchCommit = Integer.parseInt(branchValue.substring(separator + 1));
+                    } else {
+                        branch = branchValue;
                     }
                 }
             }
-        } catch (IOException | NumberFormatException e) {
-            e.printStackTrace();
+        } catch (IOException | NumberFormatException ignored) {
+            // A malformed or unavailable branch marker must not interrupt startup.
         }
 
         this.latestVersion = new Version(version, branch, branchCommit);
+        this.remoteCheckComplete = true;
     }
 
     private void createClientVersion() {
-        String version = "1.3.0";
+        String version = "2.0.0";
         String branch = "";
         int branchCommit = 0;
 
@@ -84,10 +93,13 @@ public class VersionManager {
             if (input != null) {
                 try (Scanner scanner = new Scanner(input)) {
                     if (scanner.hasNextLine()) {
-                        String[] line = scanner.nextLine().trim().split("-");
-                        branch = line[0];
-                        if (line.length > 1) {
-                            branchCommit = Integer.parseInt(line[1]);
+                        String branchValue = scanner.nextLine().trim();
+                        int separator = branchValue.lastIndexOf('-');
+                        if (separator >= 0) {
+                            branch = branchValue.substring(0, separator);
+                            branchCommit = Integer.parseInt(branchValue.substring(separator + 1));
+                        } else {
+                            branch = branchValue;
                         }
                     }
                 }
@@ -104,5 +116,9 @@ public class VersionManager {
 
     public Version getLatestVersion() {
         return latestVersion;
+    }
+
+    public boolean isRemoteCheckComplete() {
+        return remoteCheckComplete;
     }
 }

@@ -6,6 +6,11 @@ import com.google.gson.JsonParser;
 import com.google.gson.JsonSyntaxException;
 
 import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 
 public class Config {
     public final File file;
@@ -40,7 +45,7 @@ public class Config {
 
     public JsonObject getData() {
         JsonParser jsonParser = new JsonParser();
-        try (FileReader reader = new FileReader(file)) {
+        try (Reader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
             JsonElement obj = jsonParser.parse(reader);
             return (obj == null || !obj.isJsonObject()) ? null : obj.getAsJsonObject();
         } catch (JsonSyntaxException | ClassCastException | IOException e) {
@@ -50,11 +55,37 @@ public class Config {
     }
 
     public void save(JsonObject data) {
-        data.addProperty("creationTime", creationDate);
-        try (PrintWriter out = new PrintWriter(new FileWriter(file))) {
-            out.write(data.toString());
-        } catch (Exception e) {
-            e.printStackTrace();
+        JsonObject safeData = data == null ? new JsonObject() : data;
+        safeData.addProperty("creationTime", creationDate);
+
+        Path temporaryFile = null;
+        try {
+            Path target = file.toPath().toAbsolutePath();
+            Path parent = target.getParent();
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
+
+            temporaryFile = Files.createTempFile(parent, file.getName(), ".tmp");
+            try (BufferedWriter writer = Files.newBufferedWriter(temporaryFile, StandardCharsets.UTF_8)) {
+                writer.write(safeData.toString());
+            }
+
+            try {
+                Files.move(temporaryFile, target, StandardCopyOption.ATOMIC_MOVE,
+                        StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException ignored) {
+                Files.move(temporaryFile, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException exception) {
+            if (temporaryFile != null) {
+                try {
+                    Files.deleteIfExists(temporaryFile);
+                } catch (IOException cleanupException) {
+                    exception.addSuppressed(cleanupException);
+                }
+            }
+            exception.printStackTrace();
         }
     }
 }

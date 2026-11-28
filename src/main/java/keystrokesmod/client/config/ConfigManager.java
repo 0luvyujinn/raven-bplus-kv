@@ -9,11 +9,11 @@ import keystrokesmod.client.module.modules.config.ConfigModuleManager;
 import net.minecraft.client.Minecraft;
 
 import java.io.File;
-import java.io.FileReader;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * Class responsible for choosing which config is currently being used
@@ -55,13 +55,12 @@ public class ConfigManager {
             return true;
         }
         JsonParser jsonParser = new JsonParser();
-        try (FileReader reader = new FileReader(file)) {
+        try (java.io.BufferedReader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
             com.google.gson.JsonElement obj = jsonParser.parse(reader);
             return obj == null || !obj.isJsonObject();
         } catch (JsonSyntaxException | ClassCastException | IOException e) {
-            e.printStackTrace();
+            return true;
         }
-        return true;
     }
 
     /**
@@ -72,10 +71,15 @@ public class ConfigManager {
     // the config so its quicker
     public void discoverConfigs() {
         configs.clear();
-        if (configDirectory.listFiles() == null || !(Objects.requireNonNull(configDirectory.listFiles()).length > 0))
-            return; // nothing to discover if there are no files in the directory
+        File[] files = configDirectory.listFiles();
+        if (files == null || files.length == 0) {
+            if (configModuleManager != null) {
+                configModuleManager.updater(configs);
+            }
+            return;
+        }
 
-        for (File file : Objects.requireNonNull(configDirectory.listFiles())) {
+        for (File file : files) {
             if (file.getName().endsWith(".bplus")) {
                 if (!isOutdated(file)) {
                     configs.add(new Config(new File(file.getPath())));
@@ -120,12 +124,17 @@ public class ConfigManager {
             if (root == null || !root.has("modules")) {
                 return;
             }
-            JsonObject data = root.get("modules").getAsJsonObject();
+            if (!root.get("modules").isJsonObject()) {
+                return;
+            }
+
+            JsonObject data = root.getAsJsonObject("modules");
             List<Module> knownModules = new ArrayList<>(Raven.moduleManager.getConfigModules());
             for (Module module : knownModules) {
                 if (!module.isClientConfig()) {
-                    if (data.has(module.getName())) {
-                        module.applyConfigFromJson(data.get(module.getName()).getAsJsonObject());
+                    com.google.gson.JsonElement moduleData = data.get(module.getName());
+                    if (moduleData != null && moduleData.isJsonObject()) {
+                        module.applyConfigFromJson(moduleData.getAsJsonObject());
                     } else {
                         module.resetToDefaults();
                     }
@@ -153,10 +162,34 @@ public class ConfigManager {
         return configs;
     }
 
-    public void copyConfig(Config config, String s) {
-        File file = new File(configDirectory, s);
-        Config newConfig = new Config(file);
-        newConfig.save(config.getData());
+    public boolean copyConfig(Config source, String fileName) {
+        if (source == null || fileName == null) {
+            return false;
+        }
+
+        String safeName = fileName.trim();
+        if (!safeName.matches("[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}\\.bplus")) {
+            return false;
+        }
+
+        try {
+            File directory = configDirectory.getCanonicalFile();
+            File target = new File(directory, safeName).getCanonicalFile();
+            if (!directory.equals(target.getParentFile())) {
+                return false;
+            }
+
+            JsonObject data = source.getData();
+            if (data == null) {
+                return false;
+            }
+
+            Config newConfig = new Config(target);
+            newConfig.save(data);
+            return !isOutdated(target);
+        } catch (IOException exception) {
+            return false;
+        }
     }
 
     public void resetConfig() {

@@ -543,14 +543,17 @@ public class ClickGui extends GuiScreen {
     public void resetSort() {
         int xOffSet = 5;
         int yOffSet = 5;
-        for(CategoryComponent category : categoryList) {
+        for (CategoryComponent category : categoryList) {
             category.setCoords(xOffSet, yOffSet);
-            xOffSet = xOffSet + 100;
+            xOffSet += 100;
             if (xOffSet > 400) {
                 xOffSet = 5;
                 yOffSet += 120;
             }
         }
 
+        if (Raven.clientConfig != null) {
+            Raven.clientConfig.saveConfig();
+        }
     }
 }

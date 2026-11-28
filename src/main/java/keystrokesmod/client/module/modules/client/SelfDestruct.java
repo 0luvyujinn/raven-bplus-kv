@@ -6,32 +6,41 @@ import keystrokesmod.client.notifications.NotificationRenderer;
 import net.minecraftforge.common.MinecraftForge;
 
 public class SelfDestruct extends Module {
-    
+
     public static boolean selfDestructed;
-    
+
     public SelfDestruct() {
         super("Self Destruct", ModuleCategory.client);
     }
 
+    @Override
     public void onEnable() {
         this.disable();
         selfDestructed = true;
         mc.displayGuiScreen(null);
 
+        // One broken module must not prevent the remaining modules from being unloaded.
         for (Module module : Raven.moduleManager.getModules()) {
-            module.unRegister();
-        }
-        for(Object obj : Raven.registered) {
-            MinecraftForge.EVENT_BUS.unregister(obj);
+            try {
+                module.unRegister();
+            } catch (RuntimeException | Error exception) {
+                exception.printStackTrace();
+            }
         }
 
-        /*
-         * that just fully unload the event system so we don't need to care anymore
-         * about the state of the mod... if it has been self-destructed events won't be
-         * called including if they're still registered
-         */
+        // Keep unloading independent: a stale Forge registration should not stop cleanup.
+        for (Object obj : Raven.registered) {
+            try {
+                MinecraftForge.EVENT_BUS.unregister(obj);
+            } catch (RuntimeException | Error exception) {
+                exception.printStackTrace();
+            }
+        }
 
-        Raven.eventBus.unregister(NotificationRenderer.notificationRenderer);
-        // TODO: throw forge events out the window
+        try {
+            Raven.eventBus.unregister(NotificationRenderer.notificationRenderer);
+        } catch (RuntimeException | Error exception) {
+            exception.printStackTrace();
+        }
     }
 }

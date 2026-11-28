@@ -115,7 +115,8 @@ public class ModuleComponent extends Component {
 
         //settings
         if(category.getOpenModule() == this) {
-            // Apply scissor test to clip settings to the module area
+            // Preserve the category clip when applying the nested settings clip.
+            GL11.glPushAttrib(GL11.GL_SCISSOR_BIT);
             GL11.glEnable(GL11.GL_SCISSOR_TEST);
             int scaleFactor = new ScaledResolution(Raven.mc).getScaleFactor();
             GL11.glScissor(
@@ -125,21 +126,26 @@ public class ModuleComponent extends Component {
                 (300 * scaleFactor)
             );
             
-            int yOffset = -scrollOffset; // Apply scroll offset
+            int yOffset = -scrollOffset;
+            int contentHeight = 0;
             for(SettingComponent setting : settings) {
                 if(!setting.visable) continue;
                 setting.setCoords(x, y + aHeight + yOffset);
                 setting.draw(mouseX, mouseY);
-                yOffset += setting.getHeight() + 3;
+                int settingHeight = setting.getHeight();
+                yOffset += settingHeight + 3;
+                contentHeight += settingHeight + 3;
             }
             if(mod.isBindable()) {
                 bind.setCoords(x, y + aHeight + yOffset);
                 bind.draw(mouseX, mouseY);
                 yOffset += bind.getHeight();
+                contentHeight += bind.getHeight();
             }
             
-            GL11.glDisable(GL11.GL_SCISSOR_TEST);
-            setDimensions(width, aHeight + Math.min(yOffset + 3, 300 + 3)); // Limit height to visible area
+            GL11.glPopAttrib();
+            // Keep the expanded panel height independent from its scroll position.
+            setDimensions(width, aHeight + Math.min(contentHeight + 3, 300 + 3));
         }
     }
 
@@ -217,7 +223,7 @@ public class ModuleComponent extends Component {
         int totalSettingsHeight = 0;
         for (SettingComponent setting : settings) {
             if (setting.visable) {
-                totalSettingsHeight += setting.getHeight();
+                totalSettingsHeight += setting.getHeight() + 3;
             }
         }
         
