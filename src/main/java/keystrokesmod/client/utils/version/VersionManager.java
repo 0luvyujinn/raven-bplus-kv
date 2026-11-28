@@ -65,7 +65,7 @@ public class VersionManager {
     }
 
     private void createClientVersion() {
-        String version = "1.3.0";
+        String version = "2.0.0";
         String branch = "";
         int branchCommit = 0;
 
@@ -84,10 +84,13 @@ public class VersionManager {
             if (input != null) {
                 try (Scanner scanner = new Scanner(input)) {
                     if (scanner.hasNextLine()) {
-                        String[] line = scanner.nextLine().trim().split("-");
-                        branch = line[0];
-                        if (line.length > 1) {
-                            branchCommit = Integer.parseInt(line[1]);
+                        String branchValue = scanner.nextLine().trim();
+                        int separator = branchValue.lastIndexOf('-');
+                        if (separator >= 0) {
+                            branch = branchValue.substring(0, separator);
+                            branchCommit = Integer.parseInt(branchValue.substring(separator + 1));
+                        } else {
+                            branch = branchValue;
                         }
                     }
                 }
