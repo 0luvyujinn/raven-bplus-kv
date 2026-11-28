@@ -164,10 +164,34 @@ public class ConfigManager {
         return configs;
     }
 
-    public void copyConfig(Config config, String s) {
-        File file = new File(configDirectory, s);
-        Config newConfig = new Config(file);
-        newConfig.save(config.getData());
+    public boolean copyConfig(Config source, String fileName) {
+        if (source == null || fileName == null) {
+            return false;
+        }
+
+        String safeName = fileName.trim();
+        if (!safeName.matches("[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}\\.bplus")) {
+            return false;
+        }
+
+        try {
+            File directory = configDirectory.getCanonicalFile();
+            File target = new File(directory, safeName).getCanonicalFile();
+            if (!directory.equals(target.getParentFile())) {
+                return false;
+            }
+
+            JsonObject data = source.getData();
+            if (data == null) {
+                return false;
+            }
+
+            Config newConfig = new Config(target);
+            newConfig.save(data);
+            return !isOutdated(target);
+        } catch (IOException exception) {
+            return false;
+        }
     }
 
     public void resetConfig() {
