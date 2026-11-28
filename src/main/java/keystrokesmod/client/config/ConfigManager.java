@@ -13,7 +13,6 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * Class responsible for choosing which config is currently being used
@@ -59,7 +58,7 @@ public class ConfigManager {
             com.google.gson.JsonElement obj = jsonParser.parse(reader);
             return obj == null || !obj.isJsonObject();
         } catch (JsonSyntaxException | ClassCastException | IOException e) {
-            e.printStackTrace();
+            return true;
         }
         return true;
     }
@@ -72,10 +71,15 @@ public class ConfigManager {
     // the config so its quicker
     public void discoverConfigs() {
         configs.clear();
-        if (configDirectory.listFiles() == null || !(Objects.requireNonNull(configDirectory.listFiles()).length > 0))
-            return; // nothing to discover if there are no files in the directory
+        File[] files = configDirectory.listFiles();
+        if (files == null || files.length == 0) {
+            if (configModuleManager != null) {
+                configModuleManager.updater(configs);
+            }
+            return;
+        }
 
-        for (File file : Objects.requireNonNull(configDirectory.listFiles())) {
+        for (File file : files) {
             if (file.getName().endsWith(".bplus")) {
                 if (!isOutdated(file)) {
                     configs.add(new Config(new File(file.getPath())));
