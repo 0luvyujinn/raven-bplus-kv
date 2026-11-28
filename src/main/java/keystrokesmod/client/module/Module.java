@@ -171,12 +171,23 @@ public class Module {
         enabled = true;
         try {
             onEnable();
+
+            // Some modules intentionally disable themselves from onEnable().
+            if (enabled && !registered) {
+                Raven.eventBus.register(this);
+                registered = true;
+            }
         } catch (RuntimeException | Error exception) {
             enabled = false;
-            if (registered) {
+
+            // Unregister even when register() failed part-way through.
+            try {
                 Raven.eventBus.unregister(this);
                 registered = false;
+            } catch (RuntimeException | Error cleanupException) {
+                exception.addSuppressed(cleanupException);
             }
+
             try {
                 onDisable();
             } catch (RuntimeException | Error cleanupException) {
@@ -185,10 +196,6 @@ public class Module {
             throw exception;
         }
 
-        if (enabled && !registered) {
-            Raven.eventBus.register(this);
-            registered = true;
-        }
         NotificationRenderer.moduleStateChanged(this);
     }
 
@@ -198,15 +205,18 @@ public class Module {
         }
 
         enabled = false;
-        if (registered) {
-            Raven.eventBus.unregister(this);
-            registered = false;
-        }
-
         try {
-            onDisable();
+            if (registered) {
+                // Clear our state before calling the bus so cleanup stays idempotent.
+                registered = false;
+                Raven.eventBus.unregister(this);
+            }
         } finally {
-            NotificationRenderer.moduleStateChanged(this);
+            try {
+                onDisable();
+            } finally {
+                NotificationRenderer.moduleStateChanged(this);
+            }
         }
     }
 
@@ -231,18 +241,33 @@ public class Module {
     }
 
     public Setting getSettingByName(String name) {
-        for (Setting setting : this.settings)
-            if (setting.getName().equalsIgnoreCase(name))
+        if (name == null) {
+            return null;
+        }
+
+        for (Setting setting : this.settings) {
+            if (setting != null && setting.getName() != null
+                    && setting.getName().equalsIgnoreCase(name)) {
                 return setting;
+            }
+        }
         return null;
     }
 
-    public void registerSetting(Setting Setting) {
-        this.settings.add(Setting);
+    public void registerSetting(Setting setting) {
+        if (setting != null) {
+            this.settings.add(setting);
+        }
     }
 
     public void registerSettings(Setting... settings) {
-        Collections.addAll(this.settings, settings);
+        if (settings == null) {
+            return;
+        }
+
+        for (Setting setting : settings) {
+            registerSetting(setting);
+        }
     }
 
     public void setVisableInHud(boolean vis) {
@@ -286,8 +311,11 @@ public class Module {
         this.keycode = defualtKeyCode;
         this.setToggled(defaultEnabled);
 
-        for (Setting setting : this.settings)
-            setting.resetToDefaults();
+        for (Setting setting : this.settings) {
+            if (setting != null) {
+                setting.resetToDefaults();
+            }
+        }
     }
 
     public void setModuleComponent(ModuleComponent component) {
