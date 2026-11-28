@@ -50,7 +50,6 @@ public class Module {
     }
 
     protected <E extends Module> E withEnabled(boolean i) {
-        this.enabled = i;
         this.defaultEnabled = i;
         try {
             setToggled(i);
@@ -121,10 +120,22 @@ public class Module {
     }
 
     public void enable() {
-        if(!canBeEnabled())
+        if (!canBeEnabled() || enabled) {
             return;
-        this.enabled = true;
-        this.onEnable();
+        }
+
+        enabled = true;
+        try {
+            onEnable();
+        } catch (RuntimeException | Error exception) {
+            enabled = false;
+            if (registered) {
+                Raven.eventBus.unregister(this);
+                registered = false;
+            }
+            throw exception;
+        }
+
         if (enabled && !registered) {
             Raven.eventBus.register(this);
             registered = true;
@@ -133,15 +144,21 @@ public class Module {
     }
 
     public void disable() {
-        if(!canBeEnabled())
+        if (!canBeEnabled() || (!enabled && !registered)) {
             return;
-        this.enabled = false;
+        }
+
+        enabled = false;
         if (registered) {
             Raven.eventBus.unregister(this);
             registered = false;
         }
-        this.onDisable();
-        NotificationRenderer.moduleStateChanged(this);
+
+        try {
+            onDisable();
+        } finally {
+            NotificationRenderer.moduleStateChanged(this);
+        }
     }
 
     public void setToggled(boolean enabled) {
@@ -261,7 +278,7 @@ public class Module {
     }
 
     public enum ModuleCategory {
-        category(true, null, "Raven B++"),
+        category(true, null, "YU+"),
         combat(false, category, "Combat"),
         movement(false, category, "Movement"),
         player(false, category, "Player"),
