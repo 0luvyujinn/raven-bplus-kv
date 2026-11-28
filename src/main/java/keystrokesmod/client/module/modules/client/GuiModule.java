@@ -47,7 +47,7 @@ public class GuiModule extends Module {
 
     @Override
     public void onEnable() {
-        if (Utils.Player.isPlayerInGame() && ((mc.currentScreen != Raven.clickGui) || (mc.currentScreen != Raven.kvCompactGui))) {
+        if (Utils.Player.isPlayerInGame() && mc.currentScreen != Raven.clickGui && mc.currentScreen != Raven.kvCompactGui) {
             mc.displayGuiScreen(Raven.clickGui);
             Raven.clickGui.initMain();
         }
