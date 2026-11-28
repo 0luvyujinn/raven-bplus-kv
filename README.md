@@ -1,54 +1,57 @@
-# RavenB++
+# YU+
 
-Raven b++ is a pvp and utility mod for minecraft 1.8.x. It supports Forge and Feather adding quality of life improvements, bug fixes, and so much more.<br>
-Not related to Raven B3/B4 in any way.
+**YU+** is a client-side utility and PvP modification for **Minecraft 1.8.9 (Minecraft Forge)**.
 
-## Community
+This project is a rebranded and maintained continuation of the Raven B++ KV Edition codebase. It preserves the original project's history and contributor attribution; see [LICENSE](LICENSE) for the applicable license terms.
 
-Official Discord of RavenB++:
-[https://discord.gg/UqJ8ngteud](https://discord.gg/UqJ8ngteud)
+## Project status
 
----
+YU+ is under active maintenance. The current development branch is focused on a safe rebrand, build reproducibility, compatibility, stability, and targeted performance improvements. Features are not considered verified until they have been built and tested in-game.
 
-# Installation & Download
+## Requirements
 
-* Download the latest version [here](https://github.com/K-ov/Raven/releases/download/v1.0.0/1.8.9.BetterKeystrokes.V-1.2.jar)
-* Download Essential [here](https://cdn.essential.gg/mods/60ecf53d6b26c76a26d49e5b/62c746c961a27f691be98531/Essential-forge_1-8-9.jar)
-* Download Forge for Minecraft 1.8.9 [here](https://maven.minecraftforge.net/net/minecraftforge/forge/1.8.9-11.15.1.2318-1.8.9/forge-1.8.9-11.15.1.2318-1.8.9-installer.jar) and run the installer.
-* If you cannot find the Forge version, fully close the Minecraft Launcher using Task Manager and reopen it. If you still need help, join the Discord server above.
-* After launching the Forge profile once:
-  * On Windows: go to `%appdata%\.minecraft\mods`
-  * On macOS: go to `~/Library/Application Support/minecraft/mods/`
-* Put both:
-  * `1.8.9.BetterKeystrokes.V-1.2.jar`
-  * `Essential-forge_1-8-9.jar`
-  into the `mods` folder.
-* Launch Minecraft using the Forge profile and you're good to go.
-* If you still need help, you can join the Discord server.
+- Minecraft 1.8.9
+- Minecraft Forge 1.8.9-11.15.1.2318
+- Java 8 (required by the legacy ForgeGradle toolchain)
 
-Alternatively, this [YouTube tutorial](https://www.youtube.com/watch?v=CuV4GfLDubk) explains the installation process step-by-step.
+## Build from source
 
----
+1. Clone this repository.
+2. Install a 64-bit JDK 8 and make sure `JAVA_HOME` points to it.
+3. Open a terminal in the repository root.
+4. Run the Gradle wrapper:
 
-## Download
+   **Windows**
+   ```bat
+   gradlew.bat build
+   ```
 
-[Latest](https://github.com/K-ov/Raven/releases/download/v1.0.0/1.8.9.BetterKeystrokes.V-1.2.jar)
+   **Linux / macOS**
+   ```bash
+   ./gradlew build
+   ```
 
----
+5. Find the generated JAR in `build/libs/`.
 
-# Building Ravenb++ Yourself
+The project currently uses the legacy ForgeGradle 2.1 / Gradle 4.7 toolchain. Do not use a modern Gradle installation in place of the wrapper. A successful build still needs to be confirmed in a Java 8 environment.
 
-1. [Download](https://gradle.org/next-steps/?version=2.7&format=bin) and [install](https://docs.gradle.org/current/userguide/installation.html) Gradle.
-2. Clone this repository to your machine.
-3. Open a terminal or command prompt in the project folder.
-4. Run:
+## Install
 
-```bash
-./gradlew build
-```
+1. Install Minecraft Forge for 1.8.9.
+2. Build YU+ from source (or use a release once one is published).
+3. Place the generated YU+ JAR in your Minecraft `mods` directory.
+4. Launch the Forge 1.8.9 profile.
 
-5. The compiled build will be located in:
+No YU+ release artifact is published by this development change yet.
 
-```text
-build/libs
-```
+## Upstream and attribution
+
+YU+ is derived from the [Raven B++ KV Edition repository](https://github.com/Eccys/raven-bplus-kv). Original project contributors and license notices are retained. The upstream community link is [Raven B++ Discord](https://discord.gg/UqJ8ngteud).
+
+## Contributing
+
+Please include the Minecraft/Forge version, Java version, reproduction steps, and a relevant crash log when reporting a bug. Stability fixes should avoid changing module behavior unless the change is intentional and documented.
+
+## License
+
+See [LICENSE](LICENSE).
