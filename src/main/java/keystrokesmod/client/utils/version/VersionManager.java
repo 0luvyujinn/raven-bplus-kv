@@ -11,8 +11,8 @@ import java.util.Scanner;
 public class VersionManager {
 	private final String versionFilePath = "/assets/keystrokesmod/version";
 	private final String branchFilePath = "/assets/keystrokesmod/branch";
-    private final String versionUrl = "https://raw.githubusercontent.com/K-ov/Raven-bPLUS/stable/src/main/resources/assets/keystrokesmod/version";
-    private final String branchUrl = "https://raw.githubusercontent.com/K-ov/Raven-bPLUS/stable/src/main/resources/assets/keystrokesmod/branch";
+    private final String versionUrl = "https://raw.githubusercontent.com/0luvyujinn/raven-bplus-kv/main/src/main/resources/assets/keystrokesmod/version";
+    private final String branchUrl = "https://raw.githubusercontent.com/0luvyujinn/raven-bplus-kv/main/src/main/resources/assets/keystrokesmod/branch";
 
     private Version latestVersion;
     private Version clientVersion;
@@ -23,7 +23,7 @@ public class VersionManager {
     }
 
     private void createLatestVersion() {
-        String version = "1.3.0";
+        String version = "2.0.0";
         String branch = "";
         int branchCommit = 0;
 
