@@ -11,6 +11,8 @@ import net.minecraft.client.Minecraft;
 import java.io.File;
 import java.io.FileReader;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -54,7 +56,7 @@ public class ConfigManager {
             return true;
         }
         JsonParser jsonParser = new JsonParser();
-        try (FileReader reader = new FileReader(file)) {
+        try (java.io.BufferedReader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
             com.google.gson.JsonElement obj = jsonParser.parse(reader);
             return obj == null || !obj.isJsonObject();
         } catch (JsonSyntaxException | ClassCastException | IOException e) {
