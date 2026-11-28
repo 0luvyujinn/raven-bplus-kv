@@ -6,7 +6,9 @@ import java.util.List;
 
 import org.lwjgl.input.Keyboard;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 
 import keystrokesmod.client.clickgui.raven.components.ModuleComponent;
 import keystrokesmod.client.main.Raven;
@@ -83,19 +85,61 @@ public class Module {
     }
 
     public void applyConfigFromJson(JsonObject data) {
-        try {
-            if (hasBind)
-                this.keycode = data.get("keycode").getAsInt();
-            setToggled(data.get("enabled").getAsBoolean());
-            JsonObject settingsData = data.get("settings").getAsJsonObject();
-            for (Setting setting : getSettings())
-                if (settingsData.has(setting.getName()))
-                    setting.applyConfigFromJson(settingsData.get(setting.getName()).getAsJsonObject());
-            this.showInHud = data.get("showInHud").getAsBoolean();
-        } catch (NullPointerException ignored) {
-
+        if (data == null) {
+            return;
         }
+
+        JsonElement keycodeData = data.get("keycode");
+        if (hasBind && isNumber(keycodeData)) {
+            this.keycode = keycodeData.getAsInt();
+        }
+
+        JsonElement enabledData = data.get("enabled");
+        if (isBoolean(enabledData)) {
+            setToggled(enabledData.getAsBoolean());
+        }
+
+        JsonElement settingsElement = data.get("settings");
+        if (settingsElement != null && settingsElement.isJsonObject()) {
+            JsonObject settingsData = settingsElement.getAsJsonObject();
+            for (Setting setting : getSettings()) {
+                if (setting == null || !settingsData.has(setting.getName())) {
+                    continue;
+                }
+
+                JsonElement settingData = settingsData.get(setting.getName());
+                if (settingData != null && settingData.isJsonObject()) {
+                    try {
+                        setting.applyConfigFromJson(settingData.getAsJsonObject());
+                    } catch (RuntimeException ignored) {
+                        // Ignore one malformed setting without aborting the rest of the config.
+                    }
+                }
+            }
+        }
+
+        JsonElement showInHudData = data.get("showInHud");
+        if (isBoolean(showInHudData)) {
+            this.showInHud = showInHudData.getAsBoolean();
+        }
+
         postApplyConfig();
+    }
+
+    private static boolean isNumber(JsonElement element) {
+        if (element == null || !element.isJsonPrimitive()) {
+            return false;
+        }
+        JsonPrimitive primitive = element.getAsJsonPrimitive();
+        return primitive.isNumber();
+    }
+
+    private static boolean isBoolean(JsonElement element) {
+        if (element == null || !element.isJsonPrimitive()) {
+            return false;
+        }
+        JsonPrimitive primitive = element.getAsJsonPrimitive();
+        return primitive.isBoolean();
     }
 
     public void postApplyConfig() {
