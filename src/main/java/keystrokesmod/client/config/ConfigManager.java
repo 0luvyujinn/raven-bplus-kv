@@ -9,7 +9,6 @@ import keystrokesmod.client.module.modules.config.ConfigModuleManager;
 import net.minecraft.client.Minecraft;
 
 import java.io.File;
-import java.io.FileReader;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -62,7 +61,6 @@ public class ConfigManager {
         } catch (JsonSyntaxException | ClassCastException | IOException e) {
             return true;
         }
-        return true;
     }
 
     /**
