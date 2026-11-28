@@ -4,7 +4,6 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.Scanner;
 
@@ -14,12 +13,18 @@ public class VersionManager {
     private final String versionUrl = "https://raw.githubusercontent.com/0luvyujinn/raven-bplus-kv/main/src/main/resources/assets/keystrokesmod/version";
     private final String branchUrl = "https://raw.githubusercontent.com/0luvyujinn/raven-bplus-kv/main/src/main/resources/assets/keystrokesmod/branch";
 
-    private Version latestVersion;
+    private volatile Version latestVersion;
     private Version clientVersion;
+    private volatile boolean remoteCheckComplete;
 
     public VersionManager() {
         createClientVersion();
-        createLatestVersion();
+        latestVersion = new Version(clientVersion.getVersion(), clientVersion.getBranchName(),
+                clientVersion.getBranchCommit());
+
+        Thread versionCheck = new Thread(this::createLatestVersion, "YU+-version-check");
+        versionCheck.setDaemon(true);
+        versionCheck.start();
     }
 
     private void createLatestVersion() {
@@ -38,8 +43,8 @@ public class VersionManager {
                     version = scanner.nextLine().trim();
                 }
             }
-        } catch (IOException e) {
-            e.printStackTrace();
+        } catch (IOException ignored) {
+            // Keep the bundled version when the client is offline.
         }
 
         try {
@@ -60,11 +65,12 @@ public class VersionManager {
                     }
                 }
             }
-        } catch (IOException | NumberFormatException e) {
-            e.printStackTrace();
+        } catch (IOException | NumberFormatException ignored) {
+            // A malformed or unavailable branch marker must not interrupt startup.
         }
 
         this.latestVersion = new Version(version, branch, branchCommit);
+        this.remoteCheckComplete = true;
     }
 
     private void createClientVersion() {
@@ -110,5 +116,9 @@ public class VersionManager {
 
     public Version getLatestVersion() {
         return latestVersion;
+    }
+
+    public boolean isRemoteCheckComplete() {
+        return remoteCheckComplete;
     }
 }
