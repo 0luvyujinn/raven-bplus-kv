@@ -45,7 +45,7 @@ public class Config {
 
     public JsonObject getData() {
         JsonParser jsonParser = new JsonParser();
-        try (FileReader reader = new FileReader(file)) {
+        try (Reader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
             JsonElement obj = jsonParser.parse(reader);
             return (obj == null || !obj.isJsonObject()) ? null : obj.getAsJsonObject();
         } catch (JsonSyntaxException | ClassCastException | IOException e) {
