@@ -133,6 +133,11 @@ public class Module {
                 Raven.eventBus.unregister(this);
                 registered = false;
             }
+            try {
+                onDisable();
+            } catch (RuntimeException | Error cleanupException) {
+                exception.addSuppressed(cleanupException);
+            }
             throw exception;
         }
 
@@ -144,7 +149,7 @@ public class Module {
     }
 
     public void disable() {
-        if (!canBeEnabled() || (!enabled && !registered)) {
+        if (!enabled && !registered) {
             return;
         }
 
@@ -162,12 +167,11 @@ public class Module {
     }
 
     public void setToggled(boolean enabled) {
-        if(!canBeEnabled())
-            return;
-        if (enabled)
+        if (enabled) {
             enable();
-        else
+        } else {
             disable();
+        }
     }
 
     public boolean isBindable() {
